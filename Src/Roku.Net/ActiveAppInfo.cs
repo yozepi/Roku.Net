@@ -7,33 +7,37 @@ using System.Xml.Serialization;
 namespace yozepi.Roku
 {
     /// <summary>
-    /// The result from the call to GetActiveAppAsync.
-    /// See the Roku API documentation at https://sdkdocs.roku.com/display/sdkdoc/External+Control+API#ExternalControlAPI-query/active-app
+    /// The result of a call to <see cref="IRokuRemote.GetActiveAppAsync"/>.
+    /// See the <see href="https://developer.roku.com/dev/docs/external-control-api">Roku External Control Protocol documentation</see>.
     /// </summary>
     [XmlRoot("active-app")]
     public class ActiveAppInfo: ICommandResponse
     {
         /// <summary>
-        /// The information about the currently app currently running on the Roku.
+        /// The application currently running on the Roku. Null if the request was not successful.
         /// </summary>
         /// <remarks>
-        /// When the Roku is on the Home screen App.Id will be 0 (zero) and App.Text will be "Roku".
+        /// How the Home screen is reported depends on the Roku software version. Newer versions return an application
+        /// whose <see cref="RokuApp.AppType"/> is "home". Older versions return an application with an Id of 0 and the text "Roku".
         /// </remarks>
         [XmlElement("app")]
         public RokuApp App { get; set; }
 
         /// <summary>
-        /// When not null, this property contains information about the current screensaver.
+        /// The screensaver currently showing, or null if there isn't one.
         /// </summary>
         [XmlElement("screensaver")]
         public RokuScreenSaver ScreenSaver { get; set; }
 
+        /// <inheritdoc/>
         [XmlIgnore]
         public bool IsSuccess { get; internal set; }
 
+        /// <inheritdoc/>
         [XmlIgnore]
         public HttpStatusCode StatusCode { get; internal set; }
 
+        /// <inheritdoc/>
         [XmlIgnore]
         public string StatusDescription { get; internal set; }
     }
