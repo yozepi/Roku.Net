@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
@@ -28,7 +29,9 @@ namespace Roku.Net.Tests.Unit.specs
         RokuDiscovery subject;
 
         Mock<ISsdpDeviceLocator> deviceLocator = null;
+        List<ISsdpDeviceLocator> deviceLocators = null;
         Mock<IRokuRequestFactory> requestFactory = null;
+        Mock<IRokuRequest> rokuRequest = null;
 
         string roku1 = "http://198.1.0.1";
         string roku2 = "http://198.1.0.2";
@@ -39,12 +42,69 @@ namespace Roku.Net.Tests.Unit.specs
 
             it["should return a list of roku devices discovered on the local network"] = () =>
             {
-                results.Count.Should().NotBe(0);
+                results.Count.Should().Be(2);
+            };
+
+            context["when a roku is in limited mode"] = () =>
+            {
+                before = () =>
+                {
+                    rokuRequest.Setup(m => m.GetResponseAsync(UrlUtils.DeviceInfoUrlFor(new Uri(roku2)), "GET"))
+                        .ReturnsAsync(() => TestHelper.BuildRokuResponse("DeviceInfoLimited.xml"));
+                    rokuRequest.Setup(m => m.GetResponseAsync(UrlUtils.AppsUrlFor(new Uri(roku2)), "GET"))
+                        .ReturnsAsync(() => TestHelper.BuildRokuResponse(statusCode: HttpStatusCode.Forbidden));
+                };
+
+                it["should include it, flagged as limited, with an empty app list"] = () =>
+                {
+                    results.Count.Should().Be(2);
+                    results[0].Info.IsLimited.Should().BeFalse();
+                    results[0].Apps.Should().NotBeEmpty();
+                    results[1].Info.IsLimited.Should().BeTrue();
+                    results[1].Info.FriendlyDeviceName.Should().Be("Roku Express");
+                    results[1].Apps.Should().BeEmpty();
+                };
+            };
+
+            context["when the app list fails for another reason"] = () =>
+            {
+                before = () =>
+                    rokuRequest.Setup(m => m.GetResponseAsync(UrlUtils.AppsUrlFor(new Uri(roku2)), "GET"))
+                        .ReturnsAsync(() => TestHelper.BuildRokuResponse(statusCode: HttpStatusCode.InternalServerError));
+
+                it["should skip that roku"] = () => results.Count.Should().Be(1);
+            };
+
+            context["when two adapters find the same rokus"] = () =>
+            {
+                before = () => deviceLocators.Add(deviceLocator.Object);
+
+                it["should return each roku once"] = () => results.Count.Should().Be(2);
+            };
+
+            context["when there is no connected Wi-Fi adapter"] = () =>
+            {
+                before = () => deviceLocators.Clear();
+
+                it["should return an empty list"] = () => results.Should().BeEmpty();
+            };
+
+            context["when a roku can't be reached"] = () =>
+            {
+                before = () =>
+                    rokuRequest.Setup(m => m.GetResponseAsync(UrlUtils.DeviceInfoUrlFor(new Uri(roku1)), "GET"))
+                        .ThrowsAsync(new HttpRequestException());
+
+                it["should skip it and still return the others"] = () =>
+                {
+                    results.Count.Should().Be(1);
+                    results[0].Url.Should().Be(new Uri(roku2));
+                };
             };
 
             actAsync = async () =>
             {
-                subject = new RokuDiscovery(() => deviceLocator.Object, requestFactory.Object);
+                subject = new RokuDiscovery(() => deviceLocators, requestFactory.Object);
                 results = await subject.DiscoverAsync();
             };
 
@@ -54,20 +114,36 @@ namespace Roku.Net.Tests.Unit.specs
             };
         }
 
+        void DiscoverAsync_Method_with_an_IP_address()
+        {
+            before = () => InitializeMocks();
+
+            it["should throw if the roku can't be reached"] = () =>
+            {
+                rokuRequest.Setup(m => m.GetResponseAsync(It.IsAny<string>(), "GET"))
+                    .ThrowsAsync(new HttpRequestException());
+                subject = new RokuDiscovery(() => deviceLocators, requestFactory.Object);
+
+                Func<Task> act = () => subject.DiscoverAsync(IPAddress.Parse("198.1.0.1"));
+
+                act.ShouldThrow<HttpRequestException>();
+            };
+        }
+
         void InitializeMocks()
         {
 
             var discoveredRokus = new List<DiscoveredSsdpDevice>
                         {
-                            new DiscoveredSsdpDevice
+                            new DiscoveredSsdpDevice(RokuDiscovery.RokuSSDPSearchTarget, new HttpResponseMessage().Headers)
                             {
                                 DescriptionLocation = new Uri(roku1),
-                                Usn = RokuDiscovery.RokuSSDPSearchTarget
+                                Usn = "uuid:roku:ecp:SERIAL1"
                             },
-                            new DiscoveredSsdpDevice
+                            new DiscoveredSsdpDevice(RokuDiscovery.RokuSSDPSearchTarget, new HttpResponseMessage().Headers)
                             {
                                 DescriptionLocation = new Uri(roku2),
-                                Usn = RokuDiscovery.RokuSSDPSearchTarget
+                                Usn = "uuid:roku:ecp:SERIAL2"
                             }
                         };
 
@@ -75,9 +151,10 @@ namespace Roku.Net.Tests.Unit.specs
             deviceLocator.Setup(m => m.SearchAsync(RokuDiscovery.RokuSSDPSearchTarget))
                 .ReturnsAsync(() => discoveredRokus);
             deviceLocator.As<IDisposable>().Setup(m => m.Dispose());
+            deviceLocators = new List<ISsdpDeviceLocator> { deviceLocator.Object };
 
 
-            var rokuRequest = new Mock<IRokuRequest>();
+            rokuRequest = new Mock<IRokuRequest>();
             foreach (var roku in discoveredRokus)
             {
                 rokuRequest.Setup(m => m.GetResponseAsync(UrlUtils.DeviceInfoUrlFor(roku.DescriptionLocation), "GET"))

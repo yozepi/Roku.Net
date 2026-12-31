@@ -2,24 +2,27 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Net.Http;
 using System.Text;
 
 namespace yozepi.Roku.Infrastructure
 {
     internal class RokuResponse : IRokuResponse
     {
-        HttpWebResponse _httpResponse;
+        private readonly HttpResponseMessage _httpResponse;
+        private readonly Stream _content;
 
-        internal RokuResponse(HttpWebResponse httpResponse)
+        internal RokuResponse(HttpResponseMessage httpResponse, Stream content)
         {
             _httpResponse = httpResponse;
+            _content = content;
         }
         public HttpStatusCode StatusCode => _httpResponse.StatusCode;
-        public string StatusDescription => _httpResponse.StatusDescription;
-        public string ContentType => _httpResponse.ContentType;
+        public string StatusDescription => _httpResponse.ReasonPhrase;
+        public string ContentType => _httpResponse.Content.Headers.ContentType?.ToString() ?? string.Empty;
         public Stream GetResponseStream()
         {
-            return _httpResponse.GetResponseStream();
+            return _content;
         }
 
             #region IDisposable Support

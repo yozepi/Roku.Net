@@ -449,62 +449,6 @@ namespace Roku.Net.Tests.Unit.specs
         };
         }
 
-        void SearchAsync_method()
-        {
-            ICommandResponse result = null;
-            string keyword = "Attack of the Amazons";
-            RokuInfo info = null;
-            IRokuResponse rokuResponse = null;
-
-            context["when the device doesn't support search"] = () =>
-            {
-                it["should throw InvalidOperationException"] = () =>
-                {
-                    info.IsSearchEnabled = false;
-                    var call = new Func<Task>(() => subject.SearchAsync(keyword));
-                    call.ShouldThrow<InvalidOperationException>();
-                };
-                before = () => rokuResponse = TestHelper.BuildRokuResponse();
-            };
-
-            describe["when the request succeeds"] = () =>
-            {
-
-                it["should indicate a success"] = () =>
-                {
-                    result.IsSuccess.Should().BeTrue();
-                };
-
-                before = () => rokuResponse = TestHelper.BuildRokuResponse();
-            };
-
-            describe["when the request fails"] = () =>
-            {
-
-                it["should indicate a failure"] = () =>
-                {
-                    result.IsSuccess.Should().BeFalse();
-                };
-
-                before = () => rokuResponse = TestHelper.BuildRokuResponse(statusCode: HttpStatusCode.NotFound);
-            };
-
-            before = () =>
-            {
-                info = new RokuInfo { IsSearchEnabled = true };
-                InitializeMocks();
-                rokuRequest.Setup(m => m.GetResponseAsync(It.IsAny<string>(), "POST"))
-                    .ReturnsAsync(() => rokuResponse);
-            };
-
-            actAsync = async () =>
-            {
-                InitializeSubject();
-                subject.Info = info;
-                result = await subject.SearchAsync(keyword);
-            };
-        }
-
 
         #region support methods:
 

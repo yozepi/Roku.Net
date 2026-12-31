@@ -13,10 +13,18 @@ using yozepi.Roku.Infrastructure;
 
 namespace yozepi.Roku
 {
+    /// <summary>
+    /// Controls a particular Roku. Use <see cref="RokuDiscovery"/> to get an instance.
+    /// </summary>
     public class RokuRemote : IRokuRemote
     {
+        /// <inheritdoc/>
         public Uri Url { get; internal set; }
+
+        /// <inheritdoc/>
         public RokuInfo Info { get; internal set; }
+
+        /// <inheritdoc/>
         public IList<RokuApp> Apps { get; internal set; }
 
         private IRokuRequestFactory _requestFactory;
@@ -33,6 +41,7 @@ namespace yozepi.Roku
         #region methods:
 
 
+        /// <inheritdoc/>
         public async Task<ICommandResponse> LaunchAppAsync(int appId)
         {
             var request = _requestFactory.Create();
@@ -42,6 +51,7 @@ namespace yozepi.Roku
             }
         }
 
+        /// <inheritdoc/>
         public async Task<ActiveAppInfo> GetActiveAppAsync()
         {
             var request = _requestFactory.Create();
@@ -69,35 +79,13 @@ namespace yozepi.Roku
             }
         }
 
-        public async Task<ICommandResponse> SearchAsync(string keyword, SearchType? type = null, int? season = null, int? appId = null, bool launch = false)
-        {
-
-            if (!this.Info.IsSearchEnabled)
-                throw new InvalidOperationException("Search is not supported for this device.");
-
-            SearchUrlBuilder builder = new SearchUrlBuilder
-            {
-                Keyword = keyword,
-                SearchType = type,
-                Season = season,
-                AppId = appId,
-                Launch = launch
-            };
-            var url = builder.BuildSearchUrlFor(this.Url);
-
-            var request = _requestFactory.Create();
-            using (var response = await request.GetResponseAsync(url, "POST"))
-            {
-                return new CommandResponse(response);
-            }
-        }
-
-
+        /// <inheritdoc/>
         public Task<ICommandResponse> KeypressAsync(CommandKeys key)
         {
             return SendKeyPressAsync(key.ToRouteValue());
         }
 
+        /// <inheritdoc/>
         public Task<ICommandResponse> KeypressAsync(char key)
         {
             return SendKeyPressAsync(key.ToRouteValue());
@@ -114,11 +102,13 @@ namespace yozepi.Roku
 
 
 
+        /// <inheritdoc/>
         public Task<ICommandResponse> KeyDownAsync(CommandKeys key)
         {
             return SendKeyDownAsync(key.ToRouteValue());
         }
 
+        /// <inheritdoc/>
         public Task<ICommandResponse> KeyDownAsync(char key)
         {
             return SendKeyDownAsync(key.ToRouteValue());
@@ -139,6 +129,7 @@ namespace yozepi.Roku
             }
         }
 
+        /// <inheritdoc/>
         public async Task<ICommandResponse> KeyUpAsync()
         {
             if (_lastKeyPressed == null)
@@ -156,6 +147,7 @@ namespace yozepi.Roku
             }
         }
 
+        /// <inheritdoc/>
         public async Task<AppIcon> GetAppIconAsync(int appId)
         {
 

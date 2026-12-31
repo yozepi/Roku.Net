@@ -28,7 +28,9 @@ namespace Roku.Net.ConsoleTests.NetFramework
                 for (int i = 0; i < rokus.Count; i++)
                 {
                     var roku = rokus[i];
-                    Console.WriteLine($"{i + 1}) {roku.Info.UserDeviceName} model {roku.Info.ModelNumber} (id {roku.Info.Id})");
+                    var name = string.IsNullOrWhiteSpace(roku.Info.UserDeviceName) ? roku.Info.FriendlyDeviceName : roku.Info.UserDeviceName;
+                    var limited = roku.Info.IsLimited ? " [limited]" : "";
+                    Console.WriteLine($"{i + 1}) {name} model {roku.Info.ModelNumber} (id {roku.Info.Id}){limited}");
                 }
                 var choice = ParseChoice("Choose a device: ", 0, rokus.Count);
                 if (choice == null)
@@ -87,9 +89,8 @@ namespace Roku.Net.ConsoleTests.NetFramework
                 Console.WriteLine("2) Launch an application");
                 Console.WriteLine("3) Show the current active application");
                 Console.WriteLine("4) Keypress");
-                Console.WriteLine("5) Search");
-                Console.WriteLine("6) Save App Icons");
-                var choice = ParseChoice("Make a selection: ", 1, 6);
+                Console.WriteLine("5) Save App Icons");
+                var choice = ParseChoice("Make a selection: ", 1, 5);
                 if (choice == null)
                 {
                     Console.WriteLine($"leaving {roku.Info.Id}");
@@ -118,10 +119,6 @@ namespace Roku.Net.ConsoleTests.NetFramework
                         break;
 
                     case 5:
-                        Search(roku);
-                        break;
-
-                    case 6:
                         SaveAppIcons(roku);
                         break;
 
@@ -241,7 +238,11 @@ namespace Roku.Net.ConsoleTests.NetFramework
         static void ShowActiveApp(IRokuRemote roku)
         {
             var appInfo = roku.GetActiveAppAsync().Result;
-            if (appInfo.App.Id != 0)
+            if (!appInfo.IsSuccess)
+            {
+                Console.WriteLine($"The Roku refused the request: {appInfo.StatusDescription}");
+            }
+            else if (appInfo.App.Id != 0)
             {
                 Console.WriteLine(appInfo.App.Text);
             }
@@ -263,6 +264,12 @@ namespace Roku.Net.ConsoleTests.NetFramework
                  .Where(app => app.AppType.Equals("appl", StringComparison.OrdinalIgnoreCase))
                  .OrderBy(app => app.Text).ToArray();
 
+            if (appList.Length == 0)
+            {
+                Console.WriteLine("No application list is available for this Roku.");
+                return null;
+            }
+
             while (true)
             {
                 int i = 0;
@@ -283,66 +290,6 @@ namespace Roku.Net.ConsoleTests.NetFramework
                 var selected = appList[choice.Value - 1];
                 return selected;
             }
-        }
-
-        static void Search(IRokuRemote roku)
-        {
-            RokuApp app = null;
-            int? appId = null;
-            SearchType? type = null;
-            int? season = null;
-            bool launch = false;
-
-            Console.Write($"Search for: ");
-            var keyword = Console.ReadLine();
-            if (string.IsNullOrWhiteSpace(keyword))
-            {
-                Console.WriteLine("Cancelled.");
-                return;
-            }
-
-            type = SelectSearchType("(optional) search type: ");
-            if (type != null && type.Value == SearchType.TVShow)
-            {
-                season = ParseChoice("(optional) season: ", 1, 99);
-            }
-
-            app = SelectApp(roku, "(optional) app to search in: ");
-
-
-            Console.Write($"Searching for \"{keyword}\"");
-            if (type != null)
-            {
-                Console.Write($" of type {type}");
-                if (type.Value == SearchType.TVShow && season != null)
-                    Console.Write($" season {season}");
-            }
-
-            if (app != null)
-            {
-                appId = app.Id;
-                launch = true;
-                Console.Write($" in {app.Text}");
-            }
-            roku.SearchAsync(keyword, type, season, appId, launch).Wait();
-            Console.WriteLine();
-
-        }
-
-        static SearchType? SelectSearchType(string text)
-        {
-            var searchTypes = Enum.GetValues(typeof(SearchType)).Cast<SearchType>().ToArray();
-            int i = 0;
-            foreach (var item in searchTypes)
-            {
-                i++;
-                Console.WriteLine($"{i}) {item}");
-            }
-            var choice = ParseChoice(text, 1, searchTypes.Length);
-            if (choice == null)
-                return null;
-
-            return searchTypes[choice.Value - 1];
         }
 
         static void SaveAppIcons(IRokuRemote roku)

@@ -9,9 +9,8 @@ using yozepi.Roku.Infrastructure;
 namespace yozepi.Roku
 {
     /// <summary>
-    /// The result from the call to GetAppIconAsync.
-    /// See the Roku API documentation at https://sdkdocs.roku.com/display/sdkdoc/External+Control+API#ExternalControlAPI-query/iconExample
-    /// 
+    /// The result of a call to <see cref="IRokuRemote.GetAppIconAsync(int)"/>.
+    /// See the <see href="https://developer.roku.com/dev/docs/external-control-api">Roku External Control Protocol documentation</see>.
     /// </summary>
     public class AppIcon: ICommandResponse
     {
@@ -31,24 +30,27 @@ namespace yozepi.Roku
         }
 
         /// <summary>
-        /// The Roku application Id for the application.
+        /// The Roku application Id the icon belongs to. 0 if the request was not successful.
         /// </summary>
         public int AppId { get; private set; }
 
         /// <summary>
-        /// The Content type of the returned image.
+        /// The content type of the image, such as "image/jpeg". Null if the request was not successful.
         /// </summary>
         public string ContentType { get; private set; }
 
         /// <summary>
-        /// A byte array containing the image data.
+        /// The image data. Null if the request was not successful.
         /// </summary>
         public byte[] Image { get; private set; }
 
+        /// <inheritdoc/>
         public bool IsSuccess { get; internal set; }
 
+        /// <inheritdoc/>
         public HttpStatusCode StatusCode { get; internal set; }
 
+        /// <inheritdoc/>
         public string StatusDescription { get; internal set; }
     }
 }

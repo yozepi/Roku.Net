@@ -6,6 +6,9 @@ using yozepi.Roku.Infrastructure;
 
 namespace yozepi.Roku
 {
+    /// <summary>
+    /// The result of a command, such as a keypress or an application launch.
+    /// </summary>
     public class CommandResponse : ICommandResponse
     {
         internal CommandResponse(IRokuResponse rokuResponse)
@@ -15,8 +18,13 @@ namespace yozepi.Roku
             StatusDescription = rokuResponse.StatusDescription;
         }
 
+        /// <inheritdoc/>
         public bool IsSuccess { get; }
+
+        /// <inheritdoc/>
         public HttpStatusCode StatusCode { get; }
+
+        /// <inheritdoc/>
         public string StatusDescription { get; }
 
     }
